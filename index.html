@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenMind 5 - Multimodal AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+        :root {
+            --sidebar-bg: #171719;
+            --main-bg: #212121;
+            --input-bg: #2f2f2f;
+            --accent: #10a37f;
+            --user-msg: #2f2f2f;
+            --ai-msg: transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg);
+            color: #ececf1;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #424242;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .typing-cursor::after {
+            content: '▋';
+            animation: blink 1s step-start infinite;
+            margin-left: 2px;
+            color: #10a37f;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #a78bfa, #2dd4bf);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Loader for Image/Video */
+        .shimmer {
+            background: #2f2f2f;
+            background-image: linear-gradient(to right, #2f2f2f 0%, #3f3f3f 20%, #2f2f2f 40%, #2f2f2f 100%);
+            background-repeat: no-repeat;
+            background-size: 800px 100%; 
+            animation-duration: 1.5s;
+            animation-fill-mode: forwards; 
+            animation-iteration-count: infinite;
+            animation-name: placeholderShimmer;
+            animation-timing-function: linear;
+        }
+
+        @keyframes placeholderShimmer {
+            0% { background-position: -468px 0; }
+            100% { background-position: 468px 0; }
+        }
+
+        .model-select-shadow {
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+
+        .message-content img {
+            border-radius: 0.75rem;
+            max-width: 100%;
+            margin-top: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .message-content video {
+            border-radius: 0.75rem;
+            max-width: 100%;
+            margin-top: 10px;
+            width: 100%;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        pre {
+            background: #0d0d0d !important;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden text-sm md:text-base">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="bg-[#171719] w-[260px] flex-col hidden md:flex transition-all duration-300 border-r border-white/10 z-20 relative">
+        <div class="p-3 flex-1 overflow-y-auto custom-scrollbar">
+            <button onclick="window.location.reload()" class="flex items-center gap-3 px-3 py-3 w-full text-white text-sm hover:bg-[#212121] rounded-md transition-colors border border-white/20 mb-4">
+                <i class="fa-solid fa-plus text-white"></i>
+                <span>New chat</span>
+            </button>
+
+            <div class="text-xs font-medium text-gray-500 px-3 mb-2">Today</div>
+            <div class="flex flex-col gap-2">
+                <button class="flex items-center gap-3 px-3 py-3 text-gray-100 text-sm hover:bg-[#212121] rounded-md transition-colors overflow-hidden text-ellipsis whitespace-nowrap">
+                    <i class="fa-regular fa-message text-gray-400"></i>
+                    <span class="truncate">OpenMind 5 Capabilities</span>
+                </button>
+                <button class="flex items-center gap-3 px-3 py-3 text-gray-100 text-sm hover:bg-[#212121] rounded-md transition-colors overflow-hidden text-ellipsis whitespace-nowrap">
+                    <i class="fa-solid fa-image text-gray-400"></i>
+                    <span class="truncate">Futuristic City Concept</span>
+                </button>
+                <button class="flex items-center gap-3 px-3 py-3 text-gray-100 text-sm hover:bg-[#212121] rounded-md transition-colors overflow-hidden text-ellipsis whitespace-nowrap">
+                    <i class="fa-solid fa-video text-gray-400"></i>
+                    <span class="truncate">Ocean Simulation Video</span>
+                </button>
+            </div>
+
+            <div class="text-xs font-medium text-gray-500 px-3 mb-2 mt-6">Previous 7 Days</div>
+            <div class="flex flex-col gap-2">
+                <button class="flex items-center gap-3 px-3 py-3 text-gray-100 text-sm hover:bg-[#212121] rounded-md transition-colors overflow-hidden text-ellipsis whitespace-nowrap">
+                    <i class="fa-regular fa-message text-gray-400"></i>
+                    <span class="truncate">React Component Help</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- User Profile -->
+        <div class="p-3 border-t border-white/10">
+            <button class="flex items-center gap-3 px-3 py-3 w-full hover:bg-[#212121] rounded-md transition-colors">
+                <div class="w-8 h-8 rounded-sm bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold">U</div>
+                <div class="text-sm font-medium text-white">User Account</div>
+                <i class="fa-solid fa-ellipsis text-gray-400 ml-auto"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full relative">
+        
+        <!-- Top Bar -->
+        <header class="sticky top-0 z-10 w-full flex items-center justify-between p-2 md:hidden bg-[#212121] border-b border-white/10">
+            <button id="mobile-menu-btn" class="p-2 text-gray-300 hover:text-white rounded-md">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <span class="font-semibold text-gray-200">OpenMind 5</span>
+            <button class="p-2 text-gray-300 hover:text-white rounded-md">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </header>
+
+        <!-- Model Selector (GPT-4 style) -->
+        <div class="absolute top-4 left-1/2 transform -translate-x-1/2 z-10 hidden md:block">
+            <div class="bg-[#212121] p-1 rounded-xl flex items-center gap-1 model-select-shadow border border-white/10">
+                <button id="mode-text" class="px-4 py-2 rounded-lg bg-[#2f2f2f] text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-2" onclick="setMode('text')">
+                    <i class="fa-solid fa-bolt text-emerald-400"></i>
+                    OM-5 Text
+                </button>
+                <button id="mode-image" class="px-4 py-2 rounded-lg text-gray-400 hover:bg-[#2f2f2f] hover:text-white text-sm font-medium transition-all flex items-center gap-2" onclick="setMode('image')">
+                    <i class="fa-solid fa-paintbrush text-purple-400"></i>
+                    Image
+                </button>
+                <button id="mode-video" class="px-4 py-2 rounded-lg text-gray-400 hover:bg-[#2f2f2f] hover:text-white text-sm font-medium transition-all flex items-center gap-2" onclick="setMode('video')">
+                    <i class="fa-solid fa-film text-blue-400"></i>
+                    Video
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div id="chat-container" class="flex-1 overflow-y-auto custom-scrollbar w-full flex flex-col items-center pb-40">
+            
+            <!-- Welcome Screen -->
+            <div id="welcome-screen" class="flex flex-col items-center justify-center h-full w-full max-w-2xl px-4 mt-20 md:mt-0">
+                <div class="mb-8 w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(255,255,255,0.1)]">
+                    <i class="fa-solid fa-infinity text-4xl text-black"></i>
+                </div>
+                <h2 class="text-2xl font-semibold mb-2 text-white">How can I help you today?</h2>
+                <p class="text-gray-400 mb-10 text-center max-w-md">I am OpenMind 5. I can generate creative text, photorealistic images, and cinematic videos.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                    <button onclick="fillInput('Explain quantum computing in simple terms')" class="p-4 border border-white/10 rounded-xl text-left hover:bg-[#2f2f2f] transition-colors text-sm text-gray-300">
+                        <div class="font-semibold text-white mb-1">Explain quantum computing</div>
+                        in simple terms
+                    </button>
+                    <button onclick="fillInput('Generate an image of a futuristic cyberpunk city with neon lights')" class="p-4 border border-white/10 rounded-xl text-left hover:bg-[#2f2f2f] transition-colors text-sm text-gray-300">
+                        <div class="font-semibold text-white mb-1">Generate an image</div>
+                        of a futuristic cyberpunk city
+                    </button>
+                    <button onclick="fillInput('Create a video of a calm ocean at sunset')" class="p-4 border border-white/10 rounded-xl text-left hover:bg-[#2f2f2f] transition-colors text-sm text-gray-300">
+                        <div class="font-semibold text-white mb-1">Create a video</div>
+                        of a calm ocean at sunset
+                    </button>
+                    <button onclick="fillInput('Write a Python script to scrape a website')" class="p-4 border border-white/10 rounded-xl text-left hover:bg-[#2f2f2f] transition-colors text-sm text-gray-300">
+                        <div class="font-semibold text-white mb-1">Write a Python script</div>
+                        to scrape a website
+                    </button>
+                </div>
+            </div>
+
+            <!-- Message List -->
+            <div id="message-list" class="w-full max-w-3xl px-4 py-10 flex flex-col gap-8 hidden">
+                <!-- Messages injected here via JS -->
+            </div>
+
+        </div>
+
+        <!-- Input Area -->
+        <div class="w-full absolute bottom-0 left-0 bg-gradient-to-t from-[#212121] via-[#212121] to-transparent pt-10 pb-6 px-4">
+            <div class="max-w-3xl mx-auto">
+                
+                <!-- Generation Progress Bar (Hidden by default) -->
+                <div id="progress-container" class="hidden mb-3 w-full bg-gray-700 rounded-full h-1.5 dark:bg-gray-700">
+                    <div id="progress-bar" class="bg-gradient-to-r from-blue-400 to-purple-500 h-1.5 rounded-full" style="width: 0%"></div>
+                    <div class="text-xs text-gray-400 mt-1 text-right" id="progress-text">Generating...</div>
+                </div>
+
+                <div class="relative flex items-end gap-2 bg-[#2f2f2f] border border-white/10 p-3 rounded-xl shadow-lg focus-within:border-gray-500/50 transition-colors">
+                    <button class="p-2 text-gray-400 hover:text-white transition-colors rounded-lg">
+                        <i class="fa-solid fa-paperclip"></i>
+                    </button>
+                    
+                    <textarea id="user-input" rows="1" class="w-full bg-transparent border-none focus:ring-0 resize-none text-white max-h-[200px] py-2 custom-scrollbar placeholder-gray-400" placeholder="Send a message..."></textarea>
+                    
+                    <button id="send-btn" class="p-2 bg-white/10 text-gray-400 rounded-lg cursor-not-allowed transition-all" disabled>
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                </div>
+                <div class="text-center mt-2 text-xs text-gray-500">
+                    OpenMind 5 can make mistakes. Consider checking important information.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-10 hidden md:hidden backdrop-blur-sm"></div>
+
+    <script>
+        // -- Configuration & State --
+        let currentMode = 'text'; // text, image, video
+        const inputField = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const messageList = document.getElementById('message-list');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const chatContainer = document.getElementById('chat-container');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+
+        // -- Mode Switching --
+        function setMode(mode) {
+            currentMode = mode;
+            const btnText = document.getElementById('mode-text');
+            const btnImage = document.getElementById('mode-image');
+            const btnVideo = document.getElementById('mode-video');
+
+            // Reset classes
+            [btnText, btnImage, btnVideo].forEach(btn => {
+                btn.className = "px-4 py-2 rounded-lg text-gray-400 hover:bg-[#2f2f2f] hover:text-white text-sm font-medium transition-all flex items-center gap-2";
+            });
+
+            // Active class
+            const activeClass = "px-4 py-2 rounded-lg bg-[#2f2f2f] text-white text-sm font-semibold shadow-sm transition-all flex items-center gap-2";
+            
+            if(mode === 'text') btnText.className = activeClass;
+            if(mode === 'image') btnImage.className = activeClass;
+            if(mode === 'video') btnVideo.className = activeClass;
+
+            inputField.placeholder = mode === 'text' ? "Message OpenMind..." : 
+                                   mode === 'image' ? "Describe the image to generate..." : 
+                                   "Describe the video to generate...";
+            inputField.focus();
+        }
+
+        // -- Input Handling --
+        inputField.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if(this.value.trim().length > 0) {
+                sendBtn.classList.remove('bg-white/10', 'text-gray-400', 'cursor-not-allowed');
+                sendBtn.classList.add('bg-white', 'text-black', 'hover:bg-gray-200');
+                sendBtn.disabled = false;
+            } else {
+                sendBtn.classList.add('bg-white/10', 'text-gray-400', 'cursor-not-allowed');
+                sendBtn.classList.remove('bg-white', 'text-black', 'hover:bg-gray-200');
+                sendBtn.disabled = true;
+            }
+        });
+
+        inputField.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        sendBtn.addEventListener('click', handleSend);
+
+        function fillInput(text) {
+            inputField.value = text;
+            inputField.dispatchEvent(new Event('input'));
+            inputField.focus();
+        }
+
+        // -- Core Logic --
+
+        async function handleSend() {
+            const text = inputField.value.trim();
+            if (!text) return;
+
+            // UI Reset
+            inputField.value = '';
+            inputField.style.height = 'auto';
+            sendBtn.classList.add('bg-white/10', 'text-gray-400', 'cursor-not-allowed');
+            sendBtn.disabled = true;
+            welcomeScreen.style.display = 'none';
+            messageList.classList.remove('hidden');
+
+            // 1. Add User Message
+            addMessage('user', text);
+
+            // 2. Determine Mode dynamically if user explicitly asks in text mode
+            let modeToUse = currentMode;
+            const lowerText = text.toLowerCase();
+            if (currentMode === 'text') {
+                if (lowerText.startsWith('generate an image') || lowerText.startsWith('image of') || lowerText.startsWith('create an image')) {
+                    modeToUse = 'image';
+                } else if (lowerText.startsWith('generate a video') || lowerText.startsWith('video of') || lowerText.startsWith('create a video')) {
+                    modeToUse = 'video';
+                }
+            }
+
+            // 3. Add Placeholder AI Message (for typing/loading)
+            const aiMsgId = addMessage('ai', '', true); 
+            
+            // 4. Process Request
+            if (modeToUse === 'text') {
+                await simulateTextResponse(text, aiMsgId);
+            } else if (modeToUse === 'image') {
+                await simulateImageGeneration(text, aiMsgId);
+            } else if (modeToUse === 'video') {
+                await simulateVideoGeneration(text, aiMsgId);
+            }
+        }
+
+        function addMessage(role, content, isLoading = false) {
+            const div = document.createElement('div');
+            const id = 'msg-' + Date.now();
+            div.id = id;
+            div.className = `flex gap-4 w-full ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            if (role === 'user') {
+                div.innerHTML = `
+                    <div class="max-w-[80%] bg-[#2f2f2f] text-white px-4 py-2.5 rounded-2xl rounded-tr-sm">
+                        ${content}
+                    </div>
+                `;
+            } else {
+                // AI Avatar + Content container
+                div.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center flex-shrink-0 mt-1">
+                        <i class="fa-solid fa-infinity text-black text-sm"></i>
+                    </div>
+                    <div class="flex-1 max-w-[90%] text-gray-100 leading-7 pt-1 message-content">
+                        ${isLoading ? '<span class="typing-cursor"></span>' : content}
+                    </div>
+                `;
+            }
+
+            messageList.appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // -- Simulation Functions --
+
+        function simulateTextResponse(prompt, msgId) {
+            return new Promise(resolve => {
+                const element = document.querySelector(`#${msgId} .message-content`);
+                
+                // Fake simplified LLM logic
+                let response = "";
+                const lowerPrompt = prompt.toLowerCase();
+
+                if(lowerPrompt.includes("hello") || lowerPrompt.includes("hi")) {
+                    response = "Hello! I'm OpenMind 5. How can I assist you today with text, images, or video?";
+                } else if (lowerPrompt.includes("code") || lowerPrompt.includes("script") || lowerPrompt.includes("function")) {
+                    response = "Certainly. Here is a code snippet based on your request:\n\n```javascript\nfunction openMindGenerate() {\n  console.log('Processing your request...');\n  return 'Generation Complete';\n}\n```\n\nLet me know if you need any specific libraries or configurations.";
+                } else if (lowerPrompt.includes("quantum")) {
+                    response = "**Quantum computing** is a type of computation that harnesses the collective properties of quantum states, such as superposition, interference, and entanglement, to perform calculations. \n\nUnlike classical computers that use bits (0 or 1), quantum computers use **qubits**, which can exist in multiple states simultaneously.";
+                } else {
+                    response = "That's an interesting topic. As OpenMind 5, I can analyze that further. \n\nGenerally speaking, " + prompt + " involves several complex factors. I can break this down, generate a visual representation, or create an explainer video if you prefer.";
+                }
+
+                // Typing effect
+                element.innerHTML = "";
+                let i = 0;
+                const interval = setInterval(() => {
+                    element.innerHTML = marked.parse(response.substring(0, i)) + '<span class="typing-cursor"></span>';
+                    scrollToBottom();
+                    i++;
+                    if (i > response.length) {
+                        clearInterval(interval);
+                        element.innerHTML = marked.parse(response); // Final render
+                        resolve();
+                    }
+                }, 15); // Speed
+            });
+        }
+
+        async function simulateImageGeneration(prompt, msgId) {
+            const element = document.querySelector(`#${msgId} .message-content`);
+            element.innerHTML = `<div class="text-gray-400 italic mb-2">Generating image: "${prompt}"...</div><div class="w-full h-[300px] md:h-[400px] rounded-xl shimmer"></div>`;
+            
+            // Show global progress bar
+            progressContainer.classList.remove('hidden');
+            
+            // Simulate progress
+            for(let i=0; i<=100; i+=5) {
+                progressBar.style.width = `${i}%`;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            progressContainer.classList.add('hidden');
+            progressBar.style.width = '0%';
+
+            // Use pollinations.ai for real dynamic image generation based on prompt
+            const cleanPrompt = encodeURIComponent(prompt);
+            const imageUrl = `https://image.pollinations.ai/prompt/${cleanPrompt}?width=800&height=600&nologo=true`;
+
+            element.innerHTML = `
+                <p>Here is the image you requested:</p>
+                <img src="${imageUrl}" alt="${prompt}" onload="document.getElementById('chat-container').scrollTop = document.getElementById('chat-container').scrollHeight">
+                <div class="flex gap-2 mt-3">
+                    <button class="text-xs border border-gray-600 text-gray-300 px-3 py-1 rounded hover:bg-gray-700">Download</button>
+                    <button class="text-xs border border-gray-600 text-gray-300 px-3 py-1 rounded hover:bg-gray-700">Vary</button>
+                </div>
+            `;
+            scrollToBottom();
+        }
+
+        async function simulateVideoGeneration(prompt, msgId) {
+            const element = document.querySelector(`#${msgId} .message-content`);
+            element.innerHTML = `<div class="text-gray-400 italic mb-2">Synthesizing video logic: "${prompt}"...</div><div class="w-full aspect-video rounded-xl shimmer relative"><div class="absolute inset-0 flex items-center justify-center text-gray-500 font-mono text-xs">RENDERING FRAMES...</div></div>`;
+            
+            progressContainer.classList.remove('hidden');
+            progressText.innerText = "Rendering Physics & Lighting...";
+
+            // Slower simulation for video
+            for(let i=0; i<=100; i+=2) {
+                progressBar.style.width = `${i}%`;
+                if(i===30) progressText.innerText = "Generating Temporal Coherence...";
+                if(i===70) progressText.innerText = "Upscaling Resolution...";
+                await new Promise(r => setTimeout(r, 80));
+            }
+
+            progressContainer.classList.add('hidden');
+            progressBar.style.width = '0%';
+
+            // Use a generic futuristic video loop since real-time video gen API is not easily available without key
+            // Using a reliable CDN stock video (Pexels/Pixabay source)
+            const videoUrl = "https://cdn.pixabay.com/vimeo/328048544/15829.mp4?width=640&hash=f548391d227b7252c447d5669066785f6f85571e"; 
+
+            element.innerHTML = `
+                <p>I've generated a video based on your prompt:</p>
+                <div class="relative w-full rounded-xl overflow-hidden mt-2 border border-white/10">
+                    <video controls autoplay loop muted class="w-full">
+                        <source src="${videoUrl}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                 <div class="flex gap-2 mt-3">
+                    <button class="text-xs border border-gray-600 text-gray-300 px-3 py-1 rounded hover:bg-gray-700">Download MP4</button>
+                    <button class="text-xs border border-gray-600 text-gray-300 px-3 py-1 rounded hover:bg-gray-700">Extend</button>
+                </div>
+            `;
+            scrollToBottom();
+        }
+
+        // Mobile Menu Toggle
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+
+        menuBtn.addEventListener('click', () => {
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('absolute', 'h-full', 'flex');
+            overlay.classList.remove('hidden');
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('absolute', 'h-full', 'flex');
+            overlay.classList.add('hidden');
+        });
+
+    </script>
+</body>
+</html>
